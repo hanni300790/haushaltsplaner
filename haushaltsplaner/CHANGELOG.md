@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.2.0 (30.12.2026)
+
+- Ganzes Menü an einem Tag: Vorspeise, Hauptgericht, Beilage und Nachspeise. Weitere Gänge kommen über "+ Gang" dazu.
+- Im eingeplanten Gericht lassen sich Zutaten abhaken, die schon im Haus sind. Sie kommen nicht auf die Einkaufsliste.
+- Eigene Produkte auf der Einkaufsliste haben jetzt Minus und Plus für die Menge. Ein Tipp auf die Zahl öffnet ein Feld für freie Angaben wie "500 g".
+- Notiz je Produkt, zum Beispiel "glutenfrei". Der Stift auf der Einkaufsliste öffnet sie. Sie bleibt gespeichert und steht auch in den Rezepten.
+
 ## 1.1.0 (30.12.2026)
 
 - Der Bildschirm bleibt an, solange ein Rezept offen ist. Nach 30 Minuten ohne Berührung darf er sich wieder sperren.

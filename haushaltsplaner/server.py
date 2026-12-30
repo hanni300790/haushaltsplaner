@@ -35,7 +35,7 @@ PAGE, ICON = read("index.html"), read("icon.png")
 VERSION = re.search(r"^## (\d+\.\d+\.\d+)", read("CHANGELOG.md").decode(), re.M)[1]
 
 AREAS = {"gem", "brot", "fleisch", "kuehl", "vorrat", "getraenk", "haus", "rest", "basis"}
-LIMITS = {"recipes": 1000, "plan": 4000, "items": 500, "bought": 3000, "often": 500, "child": 1}
+LIMITS = {"recipes": 1000, "plan": 4000, "items": 500, "bought": 3000, "often": 500, "child": 1, "notes": 500}
 OWNER_ONLY = {"recipes", "child"}  # Rezeptbuch und Name des Kindes
 START = [("Milch", "kuehl"), ("Eier", "kuehl"), ("Butter", "kuehl"), ("Brot", "brot"), ("Kaffee", "getraenk"), ("Klarspüler", "haus"), ("Toilettenpapier", "haus"), ("Müllbeutel", "haus")]
 
@@ -62,15 +62,17 @@ def keys(v, must, may=()):
 
 def check_plan(i, v):
     need(ident(i), "Kennung")
-    keys(v, ["d"], ["r", "x", "of", "p", "w", "k", "g"])
+    keys(v, ["d"], ["r", "x", "of", "p", "w", "k", "g", "h", "c"])
     day(v["d"])
     need(sum(k in v for k in ("r", "x", "of")) == 1, "Art")
     need(ident(v["r"]) if "r" in v else txt(v["x"], 60) if "x" in v else ident(v["of"]) and v["of"] != i, "Gericht")
     need("x" in v or "p" in v, "Portionen")
     need("p" not in v or type(v["p"]) is int and 1 <= v["p"] <= 12, "Portionen")
-    need(v.get("w", 1) == 1 and v.get("k", "mit") in ("mit", "gem", "nix"), "Angabe")
+    need(v.get("w", 1) == 1 and v.get("k", "mit") in ("mit", "gem", "nix") and v.get("c", "haupt") in ("vor", "haupt", "bei", "nach"), "Angabe")
     g = v.get("g", [])
     need(isinstance(g, list) and len(g) <= 20 and all(txt(x, 40) for x in g), "Gemüse")
+    h = v.get("h", [])  # Zutaten, die schon im Haus sind
+    need(isinstance(h, list) and len(h) <= 60 and all(txt(x, 60) for x in h), "Vorhanden")
 
 
 def check_items(i, v):
@@ -90,6 +92,10 @@ def check_often(i, v):
     need(txt(v["n"], 60) and v["a"] in AREAS and num(v.get("t", 0), 1e14), "Produkt")
 
 
+def check_notes(i, v):
+    need(txt(i, 80) and txt(v, 120), "Notiz")
+
+
 def check_child(i, v):
     need(i == "n" and txt(v, 40), "Name")
 
@@ -105,7 +111,7 @@ def check_recipes(i, v):
     need(isinstance(v["s"], list) and len(v["s"]) <= 40 and all(txt(x, 1000) for x in v["s"]), "Schritte")
 
 
-CHECK = {"plan": check_plan, "items": check_items, "bought": check_bought, "often": check_often, "child": check_child, "recipes": check_recipes}
+CHECK = {"plan": check_plan, "items": check_items, "bought": check_bought, "often": check_often, "child": check_child, "notes": check_notes, "recipes": check_recipes}
 
 
 # ---------- Speicher ----------
@@ -113,7 +119,10 @@ def load():
     if not os.path.exists(STATE):  # eine defekte Datei soll auffallen und nicht überschrieben werden
         return {"v": 0, "s": {**{k: {} for k in LIMITS}, "often": {n.lower(): {"n": n, "a": a} for n, a in START}}}
     with open(STATE, encoding="utf8") as f:
-        return json.load(f)
+        x = json.load(f)
+    for k in LIMITS:  # Sammlungen, die es in älteren Versionen noch nicht gab
+        x["s"].setdefault(k, {})
+    return x
 
 
 def store(x):
