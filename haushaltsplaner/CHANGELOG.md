@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.4.0 (31.12.2026)
+
+- Produkte aus einer Liste hinzufügen: Häufig, Zuletzt oder nach Kategorie, mit Suche.
+- Nach dem Hinzufügen öffnet "Verfeinern" Menge, Notiz und Abteilung. Die letzten Angaben stehen als Tags bereit.
+- Eine Notiz gilt für diesen Einkauf. Auf Wunsch bleibt sie immer beim Produkt.
+
 ## 1.3.0 (31.12.2026)
 
 - Vegetarische Variante je Rezept: Beim Einplanen "Mit Fleisch", "Vegetarisch" oder "Halb und halb" wählen. Die Einkaufsliste passt sich an.

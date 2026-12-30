@@ -35,7 +35,7 @@ PAGE, ICON = read("index.html"), read("icon.png")
 VERSION = re.search(r"^## (\d+\.\d+\.\d+)", read("CHANGELOG.md").decode(), re.M)[1]
 
 AREAS = {"gem", "brot", "fleisch", "kuehl", "vorrat", "getraenk", "haus", "rest", "basis"}
-LIMITS = {"recipes": 1000, "plan": 4000, "items": 500, "bought": 3000, "often": 500, "child": 1, "notes": 500}
+LIMITS = {"recipes": 1000, "plan": 4000, "items": 500, "bought": 3000, "often": 500, "child": 1, "notes": 1500, "tags": 1000}
 OWNER_ONLY = {"recipes", "child"}  # Rezeptbuch und Name des Kindes
 START = [("Milch", "kuehl"), ("Eier", "kuehl"), ("Butter", "kuehl"), ("Brot", "brot"), ("Kaffee", "getraenk"), ("Klarspüler", "haus"), ("Toilettenpapier", "haus"), ("Müllbeutel", "haus")]
 
@@ -77,7 +77,8 @@ def check_plan(i, v):
 
 def check_items(i, v):
     need(ident(i), "Kennung")
-    keys(v, ["n", "q", "a"], ["ok"])
+    keys(v, ["n", "q", "a"], ["ok", "t"])
+    need("t" not in v or txt(v["t"], 120), "Notiz")
     need(txt(v["n"], 60) and isinstance(v["q"], str) and len(v["q"]) <= 30 and v["a"] in AREAS and type(v.get("ok", False)) is bool, "Produkt")
 
 
@@ -88,12 +89,19 @@ def check_bought(i, v):
 
 def check_often(i, v):
     need(txt(i, 80), "Kennung")
-    keys(v, ["n", "a"], ["t"])
+    keys(v, ["n", "a"], ["t", "c"])
+    need(num(v.get("c", 0), 1e9), "Anzahl")
     need(txt(v["n"], 60) and v["a"] in AREAS and num(v.get("t", 0), 1e14), "Produkt")
 
 
 def check_notes(i, v):
-    need(txt(i, 80) and txt(v, 120), "Notiz")
+    need(txt(i, 100) and txt(v, 120), "Notiz")
+
+
+def check_tags(i, v):
+    need(txt(i, 80), "Kennung")
+    keys(v, ["q", "n"])
+    need(all(isinstance(v[k], list) and len(v[k]) <= 12 and all(txt(x, 120) for x in v[k]) for k in ("q", "n")), "Tags")
 
 
 def check_child(i, v):
@@ -118,7 +126,7 @@ def check_recipes(i, v):
     need(isinstance(v["s"], list) and len(v["s"]) <= 40 and all(txt(x, 1000) for x in v["s"]), "Schritte")
 
 
-CHECK = {"plan": check_plan, "items": check_items, "bought": check_bought, "often": check_often, "child": check_child, "notes": check_notes, "recipes": check_recipes}
+CHECK = {"plan": check_plan, "items": check_items, "bought": check_bought, "often": check_often, "child": check_child, "notes": check_notes, "tags": check_tags, "recipes": check_recipes}
 
 
 # ---------- Speicher ----------
@@ -150,6 +158,8 @@ def tidy(s):
     old = (date.today() - timedelta(days=60)).isoformat()
     for i in [i for i in s["bought"] if i[:10] < old]:
         del s["bought"][i]
+    for i in [i for i in s["notes"] if re.match(r"\d{4}-\d\d-\d\d\|", i) and i[:10] < old]:
+        del s["notes"][i]
     if len(s["often"]) > LIMITS["often"] - 50:
         for i in sorted(s["often"], key=lambda i: s["often"][i].get("t", 0))[:50]:
             del s["often"][i]
