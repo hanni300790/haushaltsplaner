@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.4.1 (31.12.2026)
+
+- Ein grünes Blatt kennzeichnet vegetarische Gerichte. Nur der Umriss bedeutet: geht auch vegetarisch.
+- Beim Hinzufügen eines Produkts ist das Suchfeld gleich aktiv.
+
 ## 1.4.0 (31.12.2026)
 
 - Produkte aus einer Liste hinzufügen: Häufig, Zuletzt oder nach Kategorie, mit Suche.
