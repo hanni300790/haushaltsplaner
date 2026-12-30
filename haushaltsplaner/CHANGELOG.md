@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.2 (31.12.2026)
+
+- Dauer ab einer Stunde in Stunden und Minuten, zum Beispiel "2:20 Std.". Sie steht jetzt auch im geöffneten Rezept.
+
 ## 1.2.1 (30.12.2026)
 
 - Beim Einplanen gelten jetzt die Portionen aus dem Originalrezept. Mit Minus und Plus lassen sie sich weiter ändern.
