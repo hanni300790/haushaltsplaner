@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [haushaltsplaner/config.yaml, haushaltsplaner/CHANGELOG.md, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag und Release aus dem Changelog anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(sed -n 's/^version: "\(.*\)"$/\1/p' haushaltsplaner/config.yaml)
+          test -n "$current"
+          grep -q "^## $current" haushaltsplaner/CHANGELOG.md || { echo "Im CHANGELOG fehlt der Abschnitt $current."; exit 1; }
+          # Älteste zuerst. Frühere Versionen nur, wenn es ihren Tag schon gibt.
+          for v in $(awk '/^## [0-9]/{print $2}' haushaltsplaner/CHANGELOG.md | tac); do
+            if gh release view "v$v" >/dev/null 2>&1; then continue; fi
+            awk -v v="$v" '/^## /{on=($2==v);next} on' haushaltsplaner/CHANGELOG.md > notes.md
+            if [ "$v" = "$current" ]; then
+              gh release create "v$v" --target "$GITHUB_SHA" --title "Haushaltsplaner $v" --notes-file notes.md --latest
+            elif git ls-remote --exit-code --tags origin "v$v" >/dev/null; then
+              gh release create "v$v" --verify-tag --title "Haushaltsplaner $v" --notes-file notes.md --latest=false
+            fi
+          done
