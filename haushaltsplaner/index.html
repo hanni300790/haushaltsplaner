@@ -198,13 +198,15 @@ const lucky=(skip=[],g='haupt')=>{const near=new Set([-1,0,1].flatMap(o=>week(W+
 const addItem=(n,q='')=>{n=n[0].toUpperCase()+n.slice(1);const k=n.toLowerCase(),a=S.often[k]?.a||guess(n),old=Object.entries(S.items).find(([,i])=>i.n.toLowerCase()===k);
  if(old&&!old[1].ok&&!q)return toast(`${n} steht schon auf der Liste.`);
  change([['items',old?.[0]||uid(),{n,q,a}],['often',k,{n,a,t:Date.now()}]],`${n} steht auf der Liste.`)};
+/* Eingeplant wird mit den Portionen aus dem Originalrezept. */
+const orig=id=>Math.min(12,Math.max(1,Math.round(S.recipes[id].por)));
 const A={
  relogin:()=>location.reload(),
  view:v=>{view=v;draw();scrollTo(0,0)},week:v=>{W+=+v;draw()},cat:v=>{cat=v;draw()},close:()=>$('#dlg').close(),
  undo:()=>{if(undo){const u=undo;undo=null;$('#toast').hidden=true;change(u);if($('#dlg').open)$('#dlg').close()}},
- fill:()=>{const t=iso(day(0)),used=[],ops=[];for(const d of week()){const i=iso(d);if(i<t||main(i).length)continue;const r=lucky(used);if(!r)break;used.push(r);ops.push(['plan',uid(),{d:i,r,p:2}])}change(ops,ops.length===1?'Ein Gericht wurde vorgeschlagen.':`${ops.length} Gerichte wurden vorgeschlagen.`)},
- recipe:v=>{D={t:'recipe',r:v,p:2};sheet()},meal:v=>{D={t:'meal',id:v,p:S.plan[v].p||2,k:''};sheet()},
- pick:v=>{D={d:v};picker()},swap:()=>{D={id:D.id,d:S.plan[D.id].d,p:D.p};picker()},choose:v=>put({r:v,p:D.p||2}),luck:()=>{const g=D.g||'haupt',r=lucky(D.id?[S.plan[D.id].r]:[],g);r?put({r,p:D.p||2}):toast(`Noch kein Rezept für ${GANG[g]} im Rezeptbuch.`)},
+ fill:()=>{const t=iso(day(0)),used=[],ops=[];for(const d of week()){const i=iso(d);if(i<t||main(i).length)continue;const r=lucky(used);if(!r)break;used.push(r);ops.push(['plan',uid(),{d:i,r,p:orig(r)}])}change(ops,ops.length===1?'Ein Gericht wurde vorgeschlagen.':`${ops.length} Gerichte wurden vorgeschlagen.`)},
+ recipe:v=>{D={t:'recipe',r:v,p:orig(v)};sheet()},meal:v=>{D={t:'meal',id:v,p:S.plan[v].p||2,k:''};sheet()},
+ pick:v=>{D={d:v};picker()},swap:()=>{D={id:D.id,d:S.plan[D.id].d};picker()},choose:v=>put({r:v,p:orig(v)}),luck:()=>{const g=D.g||'haupt',r=lucky(D.id?[S.plan[D.id].r]:[],g);r?put({r,p:orig(r)}):toast(`Noch kein Rezept für ${GANG[g]} im Rezeptbuch.`)},
  pgang:v=>{D.g=D.g===v?'':v;for(const b of document.querySelectorAll('[data-a=pgang]'))b.setAttribute('aria-pressed',b.dataset.v===D.g)},gang:v=>{change([['plan',D.id,{...S.plan[D.id],c:v}]]);sheet()},
  por:v=>{D.p=Math.min(12,Math.max(1,D.p+ +v));if(D.t==='meal')change([['plan',D.id,{...S.plan[D.id],p:D.p}]]);sheet()},
  day:v=>{const n=wd(new Date(v+'T12:00'));$('#dlg').close();D.t==='meal'?change([['plan',D.id,{...S.plan[D.id],d:v}],...rest(D.id).map(([i,x])=>{const q=new Date(x.d+'T12:00');q.setDate(q.getDate()+gap(S.plan[D.id].d,v));return['plan',i,{...x,d:iso(q)}]})],`Auf ${n} gelegt.`):change([['plan',uid(),{d:v,r:D.r,p:D.p}]],`${S.recipes[D.r].n} ist für ${n} eingeplant.`)},

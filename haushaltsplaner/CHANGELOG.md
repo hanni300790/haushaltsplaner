@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.1 (30.12.2026)
+
+- Beim Einplanen gelten jetzt die Portionen aus dem Originalrezept. Mit Minus und Plus lassen sie sich weiter ändern.
+
 ## 1.2.0 (30.12.2026)
 
 - Ganzes Menü an einem Tag: Vorspeise, Hauptgericht, Beilage und Nachspeise. Weitere Gänge kommen über "+ Gang" dazu.
