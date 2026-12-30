@@ -105,8 +105,8 @@ let ver=-1,queue=[],busy=false;
 try{const q=JSON.parse(localStorage.getItem('haushalt-queue')||'null');if(q&&Date.now()-q.t<864e5)queue=q.q}catch{}
 const keep=()=>{try{queue.length?localStorage.setItem('haushalt-queue',JSON.stringify({t:Date.now(),q:queue})):localStorage.removeItem('haushalt-queue')}catch{}};
 const net=(m,login)=>{$('#net').hidden=!m;$('#net span').textContent=m||'';$('#net button').hidden=!login};
-const take=j=>{if(j.s){ver=j.v;S=j.s;for(const[c,i,v]of queue)v===null?delete S[c][i]:S[c][i]=v;$('main').hidden=false;$('#vers').textContent='Haushaltsplaner '+j.version;
- if($('#dlg').open&&(D.id&&!S.plan[D.id]||D.t==='recipe'&&!S.recipes[D.r]))$('#dlg').close();draw()}net('')};
+const take=j=>{if(j.s){const first=ver<0&&$('main').hidden;ver=j.v;S=j.s;for(const[c,i,v]of queue)v===null?delete S[c][i]:S[c][i]=v;$('main').hidden=false;$('#vers').textContent='Haushaltsplaner '+j.version;
+ if($('#dlg').open&&(D.id&&!S.plan[D.id]||D.t==='recipe'&&!S.recipes[D.r]))$('#dlg').close();draw();if(first)reopen()}net('')};
 const call=async(p,body)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),12000);try{const a=await fetch(p,{redirect:'manual',signal:c.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Haushalt':'1'},body:JSON.stringify(body)}:{})});
  if(a.type==='opaqueredirect'||a.status===401||a.status===403)throw{login:1};if(a.status===400)throw{bad:1};if(!a.ok)throw{};return await a.json()}finally{clearTimeout(t)}};
 async function flush(){if(busy)return;busy=true;let n=0;
@@ -150,6 +150,19 @@ function draw(){const ds=week(),t=iso(day(0)),L=shopList(),open=L.filter(x=>!x.o
  const done=L.filter(x=>x.ok);$('#shop').innerHTML=(L.length?'':'<p class="empty soft">Noch nichts auf der Liste. Plane ein Gericht oder trag oben ein Produkt ein.</p>')+Object.entries(AREA).map(([a,n])=>{const g=L.filter(x=>x.a===a&&!x.ok);return g.length?`<div class="grp"><h3>${n}</h3><ul class="buy">${g.map(li).join('')}</ul></div>`:''}).join('')+(done.length?`<div class="grp"><h3>Erledigt</h3><ul class="buy">${done.map(li).join('')}</ul>${done.some(x=>!x.rec)?'<button class="bare" data-a="clear">Eigene erledigte Produkte entfernen</button>':''}</div>`:'')}
 function recList(q,k,a){q=q.trim().toLowerCase();const l=Object.entries(S.recipes).filter(([,r])=>(!k||r.k===k)&&(!q||(r.n+' '+r.k+' '+r.z.map(z=>z[0]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a[1].n.localeCompare(b[1].n,'de'));
  return l.map(([id,r])=>`<li>${row(r,['',`${r.k}, ${r.min} Min.`],`data-a="${a}" data-v="${esc(id)}"`)}</li>`).join('')||`<li class="empty soft">${Object.keys(S.recipes).length?'Kein passendes Rezept gefunden.':'Noch keine Rezepte im Rezeptbuch.'}</li>`}
+/* ---------- Beim Kochen ----------
+   Solange ein Rezept offen ist, bleibt der Bildschirm an, längstens 30 Minuten nach der letzten Berührung.
+   Lädt das Handy die Seite neu, öffnet sich dasselbe Rezept wieder an derselben Stelle. */
+let lock=null,asking=false,touched=Date.now();
+const cooking=()=>$('#dlg').open&&!!(D.t==='recipe'||D.t==='meal'&&S.plan[D.id]?.r)&&!document.hidden&&Date.now()-touched<18e5;
+async function wake(){if(!cooking()){const l=lock;lock=null;l?.release().catch(()=>{});return}
+ if(lock||asking||!navigator.wakeLock)return;asking=true;
+ try{const l=await navigator.wakeLock.request('screen');lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}catch{}finally{asking=false}
+ if(!cooking())wake()}
+const mark=()=>{try{const d=$('#dlg');d.open&&(D.t==='recipe'||D.t==='meal')?localStorage.setItem('haushalt-offen',JSON.stringify({t:Date.now(),D,W,view,y:d.scrollTop})):localStorage.removeItem('haushalt-offen')}catch{}};
+const reopen=()=>{try{const o=JSON.parse(localStorage.getItem('haushalt-offen')||'null');if(!o||Date.now()-o.t>108e5||!(o.D.t==='meal'?S.plan[o.D.id]:S.recipes[o.D.r]))return;
+ D=o.D;W=o.W;view=o.view;draw();sheet();$('#dlg').scrollTop=o.y;wake()}catch{}};
+for(const e of['pointerdown','touchmove','keydown'])document.addEventListener(e,()=>{touched=Date.now();wake()},{passive:true});
 /* ---------- Fenster ---------- */
 const show=(t,h)=>{const d=$('#dlg');$('#toast').hidden=true;document.body.append($('#toast'));d.innerHTML=`<div class="hd"><h2 id="dt" tabindex="-1" autofocus>${esc(t)}</h2><button data-a="close">Schließen</button></div>${h}`;if(!d.open)d.showModal();d.scrollTop=0};
 const pickDays=(sel,w=W,a='day',min='')=>`<div class="dp">${week(w).map(d=>{const i=iso(d),n=meals(i).length;return`<button data-a="${a}" data-v="${i}" ${i<min?'disabled':''} class="${n?'has':''}" aria-pressed="${i===sel}" aria-label="${wd(d)}${n?', schon belegt':''}">${wd(d,'short')}<small>${d.getDate()}.</small></button>`}).join('')}</div>`;
@@ -162,7 +175,7 @@ const recipeBody=r=>`<div class="sec"><h3>Zutaten${D.id&&later(D.id)?` für ${D.
 function sheet(){const y=$('#dlg').scrollTop;
  if(D.t==='recipe'){const r=S.recipes[D.r];show(r.n,`<div class="big">${plate(r)}</div>${steps()}<div class="sec"><h3>Einplanen</h3><p class="soft">${W===0?'Diese Woche':W===1?'Nächste Woche':'Gewählte Woche'}. Farbige Tage sind schon belegt.</p>${pickDays('')}${W===0?`<p class="soft" style="margin-top:10px">Nächste Woche</p>${pickDays('',1)}`:''}</div>${recipeBody(r)}`)}
  if(D.t==='meal'){const m=S.plan[D.id],r=S.recipes[m.r];show(name(m),`${r?`<div class="big">${plate(r)}</div>`:''}${m.x?'':steps()}${m.of&&gap(S.plan[m.of].d,m.d)>2?'<p class="sec">Zwischen Kochen und Essen liegen mehr als zwei Tage. Frier die Portion am besten ein.</p>':''}${m.w||!S.child.n?'':kidBox(m,r)}${r?restBox(D.id,m):''}<div class="fb sec">${m.of?'':'<button data-a="swap">Anderes Gericht</button>'}<button data-a="rm">Entfernen</button></div><div class="sec"><h3>Auf einen anderen Tag legen</h3>${pickDays(m.d,W,'day',m.of?S.plan[m.of].d:'')}</div>${r?recipeBody(r):''}`)}
- $('#dlg').scrollTop=y}
+ $('#dlg').scrollTop=y;mark();wake()}
 function picker(){show(D.id?'Anderes Gericht':wd(new Date(D.d+'T12:00')),`<div class="fb sec"><button class="main" data-a="luck">Überrasch mich</button></div><form class="own" id="own"><input id="ownx" maxlength="60" placeholder="Ohne Rezept, z. B. Reste" aria-label="Eintrag ohne Rezept" autocomplete="off"><button>Eintragen</button></form><div class="sec"><input id="pfind" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen"></div><ul class="list" id="plist">${recList('','','choose')}</ul>`)}
 const put=x=>{const id=D.id||uid();$('#dlg').close();change([['plan',id,{d:D.d,...x}],...(x.x?rest(id).map(([i])=>['plan',i,null]):[])],`${x.x||S.recipes[x.r].n} ist eingeplant.`)};
 /* Lieber Gerichte, die in den Wochen davor und danach nicht vorkommen. */
@@ -192,8 +205,10 @@ document.addEventListener('change',e=>{const k=e.target.dataset?.buy;if(!k)retur
 document.addEventListener('input',e=>{if(e.target.id==='find')$('#recs').innerHTML=recList(e.target.value,cat,'recipe');if(e.target.id==='pfind')$('#plist').innerHTML=recList(e.target.value,'','choose')});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='own'){const x=$('#ownx').value.trim();if(x)put({x});return}
  const v=$('#prod').value.trim();if(!v)return;const m=v.match(/^(\d+(?:[.,]\d+)?\s*(?:(?:kg|g|ml|l|x|Stück|Packungen|Packung|Pack|Flaschen|Dosen|Kisten|Kiste)(?=\s))?)\s*(.+)$/i);$('#prod').value='';addItem(m?m[2]:v,m?m[1].replace(/\s*x$/i,'').trim():'')});
-setInterval(()=>{if(!document.hidden)flush()},5000);
-for(const e of['visibilitychange','online','pageshow'])(e==='visibilitychange'?document:window).addEventListener(e,()=>{if(!document.hidden)flush()});
+setInterval(()=>{if(!document.hidden)flush();wake()},5000);
+$('#dlg').addEventListener('close',()=>{mark();wake()});
+let scr;$('#dlg').addEventListener('scroll',()=>{clearTimeout(scr);scr=setTimeout(()=>{if($('#dlg').open)mark()},300)},{passive:true});
+for(const e of['visibilitychange','online','pageshow'])(e==='visibilitychange'?document:window).addEventListener(e,()=>{if(!document.hidden)flush();else mark();wake()});
 draw();flush();
 }
 </script>
