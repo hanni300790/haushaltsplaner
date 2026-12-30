@@ -62,13 +62,13 @@ def keys(v, must, may=()):
 
 def check_plan(i, v):
     need(ident(i), "Kennung")
-    keys(v, ["d"], ["r", "x", "of", "p", "w", "k", "g", "h", "c"])
+    keys(v, ["d"], ["r", "x", "of", "p", "w", "k", "g", "h", "c", "v"])
     day(v["d"])
     need(sum(k in v for k in ("r", "x", "of")) == 1, "Art")
     need(ident(v["r"]) if "r" in v else txt(v["x"], 60) if "x" in v else ident(v["of"]) and v["of"] != i, "Gericht")
     need("x" in v or "p" in v, "Portionen")
     need("p" not in v or type(v["p"]) is int and 1 <= v["p"] <= 12, "Portionen")
-    need(v.get("w", 1) == 1 and v.get("k", "mit") in ("mit", "gem", "nix") and v.get("c", "haupt") in ("vor", "haupt", "bei", "nach"), "Angabe")
+    need(v.get("w", 1) == 1 and v.get("k", "mit") in ("mit", "gem", "nix") and v.get("v", "veg") in ("veg", "halb") and v.get("c", "haupt") in ("vor", "haupt", "bei", "nach"), "Angabe")
     g = v.get("g", [])
     need(isinstance(g, list) and len(g) <= 20 and all(txt(x, 40) for x in g), "Gemüse")
     h = v.get("h", [])  # Zutaten, die schon im Haus sind
@@ -102,12 +102,19 @@ def check_child(i, v):
 
 def check_recipes(i, v):
     need(ident(i), "Kennung")
-    keys(v, ["n", "k", "min", "por", "c", "z", "s", "kid"])
+    keys(v, ["n", "k", "min", "por", "c", "z", "s", "kid"], ["t", "veg", "vt"])
+    t = v.get("t", [])  # weitere Filter neben der Kategorie
+    need(isinstance(t, list) and len(t) <= 6 and all(txt(x, 30) for x in t), "Filter")
     need(txt(v["n"], 80) and txt(v["k"], 30) and isinstance(v["kid"], str) and len(v["kid"]) <= 400, "Text")
     need(num(v["min"], 2000) and num(v["por"], 50) and v["por"] > 0, "Zahl")
     c = v["c"]
     need(isinstance(c, list) and len(c) == 4 and all(isinstance(x, str) and re.fullmatch(r"#[0-9a-f]{6}", x) for x in c[:3]) and c[3] in ("n", "d", "p"), "Bild")
     need(isinstance(v["z"], list) and 0 < len(v["z"]) <= 60 and all(isinstance(z, list) and len(z) == 4 and txt(z[0], 60) and num(z[1]) and z[1] > 0 and txt(z[2], 20) and z[3] in AREAS for z in v["z"]), "Zutaten")
+    g = v.get("veg", [])  # Ersatz für Fleisch: [Zutat] oder [Zutat, Ersatz, Menge, Einheit, Abteilung]
+    names = {z[0] for z in v["z"]}
+    need(isinstance(g, list) and len(g) <= 10 and all(isinstance(x, list) and len(x) in (1, 5) and isinstance(x[0], str) and x[0] in names for x in g), "Ersatz")
+    need(all(txt(x[1], 60) and num(x[2]) and x[2] > 0 and txt(x[3], 20) and x[4] in AREAS for x in g if len(x) == 5), "Ersatz")
+    need(isinstance(v.get("vt", ""), str) and len(v.get("vt", "")) <= 500, "Ersatz")
     need(isinstance(v["s"], list) and len(v["s"]) <= 40 and all(txt(x, 1000) for x in v["s"]), "Schritte")
 
 
@@ -155,6 +162,8 @@ def change(ops, owner):
     for op in ops:
         need(isinstance(op, list) and len(op) == 3 and isinstance(op[0], str) and op[0] in CHECK and isinstance(op[1], str), "Aufbau")
         need(owner or op[0] not in OWNER_ONLY, "Nicht erlaubt")
+        if op[0] == "recipes" and isinstance(op[2], dict):  # nur einzelne Felder ändern ist erlaubt
+            op[2] = {**DB["s"]["recipes"].get(op[1], {}), **op[2]}
         if op[2] is not None:
             CHECK[op[0]](op[1], op[2])
     with LOCK:

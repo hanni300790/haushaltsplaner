@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.3.0 (31.12.2026)
+
+- Vegetarische Variante je Rezept: Beim Einplanen "Mit Fleisch", "Vegetarisch" oder "Halb und halb" wählen. Die Einkaufsliste passt sich an.
+- Ein Rezept kann jetzt in mehreren Filtern stehen, zum Beispiel unter "Pasta" und "Vegetarisch".
+
 ## 1.2.2 (31.12.2026)
 
 - Dauer ab einer Stunde in Stunden und Minuten, zum Beispiel "2:20 Std.". Sie steht jetzt auch im geöffneten Rezept.
