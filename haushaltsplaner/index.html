@@ -26,10 +26,13 @@ input{height:48px;width:100%;font-size:16px;border:2px solid var(--line);border-
 </head>
 <body>
 <style>
-.top{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 9px) 0 9px}.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.top h1{font-size:24px;flex:1 1 auto}
+.top{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 9px}
+/* iOS ab 26 zeichnet oben einen Weichzeichner über die Seite, außer dort liegt ein fester, deckender Streifen von mehr als 10px über die ganze Breite. */
+#edge{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 12px);background-color:var(--red);z-index:2}.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.top h1{font-size:24px;flex:1 1 auto}
 .top p{font-size:14px;white-space:nowrap}.wk{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1 0 100%;background:#0000002e;border-radius:11px}
 .wk button{border:0;width:52px;min-height:40px;padding:0;font-size:24px;line-height:1}.wk div{text-align:center;line-height:1.2;font-size:15px}.wk b{margin-right:8px}@media(min-width:700px){.top h1{flex:none}.top p{flex:1}.wk{flex:0 0 340px}}
 </style>
+<div id="edge" aria-hidden="true"></div>
 <header class="top"><div class="in"><h1 id="title">Unser Wochenplan</h1><p id="sub" aria-live="polite"></p>
 <div class="wk" id="wk"><button data-a="week" data-v="-1" aria-label="Vorige Woche">‹</button><div><b id="wname"></b><span id="wdate"></span></div><button data-a="week" data-v="1" aria-label="Nächste Woche">›</button></div></div></header>
 <div id="net" role="status" hidden><div class="in"><span></span><button data-a="relogin" hidden>Neu anmelden</button></div></div>

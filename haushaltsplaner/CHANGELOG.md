@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.1 (31.12.2026)
+
+- Die Kopfzeile ist auf dem iPhone nicht mehr verschwommen.
+
 ## 1.5.0 (31.12.2026)
 
 - Kompaktere Kopf- und Fußzeile, kleinere Zeilen: Es passt mehr auf den Bildschirm.
