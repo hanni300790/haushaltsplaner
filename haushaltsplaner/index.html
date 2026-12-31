@@ -26,7 +26,7 @@ input{height:48px;width:100%;font-size:16px;border:2px solid var(--line);border-
 </head>
 <body>
 <style>
-.top{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 9px}
+.top{position:sticky;top:0;z-index:2;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 9px}
 /* iOS ab 26 zeichnet oben einen Weichzeichner über die Seite, außer dort liegt ein fester, deckender Streifen von mehr als 10px über die ganze Breite. */
 #edge{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 12px);background-color:var(--red);z-index:2}.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.top h1{font-size:24px;flex:1 1 auto}
 .top p{font-size:14px;white-space:nowrap}.wk{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1 0 100%;background:#0000002e;border-radius:11px}

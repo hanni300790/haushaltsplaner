@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.2 (31.12.2026)
+
+- Die Kopfzeile bleibt beim Scrollen stehen.
+
 ## 1.5.1 (31.12.2026)
 
 - Die Kopfzeile ist auf dem iPhone nicht mehr verschwommen.
