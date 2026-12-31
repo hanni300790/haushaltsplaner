@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.3 (31.12.2026)
+
+- Suche und Filter bei den Rezepten bleiben beim Scrollen stehen.
+
 ## 1.5.2 (31.12.2026)
 
 - Die Kopfzeile bleibt beim Scrollen stehen.

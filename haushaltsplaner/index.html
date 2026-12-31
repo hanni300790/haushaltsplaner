@@ -49,10 +49,11 @@ input{height:48px;width:100%;font-size:16px;border:2px solid var(--line);border-
 </style>
 <section id="v-plan"><ul class="days" id="days"></ul><div class="fb act"><button class="main" data-a="fill" id="fill">Leere Tage füllen</button><button data-a="view" data-v="shop">Zur Einkaufsliste</button></div></section>
 <style>
-.rs{padding-top:12px}#net{background:var(--sun);color:#2b1310;padding:8px 0;font-weight:600}#net .in{display:flex;align-items:center;justify-content:space-between;gap:10px}#net button{border-color:#2b1310}.chips{display:flex;gap:8px;overflow-x:auto;padding:9px 2px;scrollbar-width:none}.chips button{flex:none;padding:4px 13px;min-height:40px;font-size:15px}.chips [aria-pressed=true]{background:var(--link);border-color:var(--link);color:var(--bg)}
+/* Suche und Filter bleiben unter der Kopfzeile stehen. --hh ist deren Höhe. */
+.bar{position:sticky;top:var(--hh,47px);z-index:1;background:var(--bg);padding-top:9px;margin-inline:-4px;padding-inline:4px}.bar input{height:44px}.bar .chips{padding-block:7px}#net{background:var(--sun);color:#2b1310;padding:8px 0;font-weight:600}#net .in{display:flex;align-items:center;justify-content:space-between;gap:10px}#net button{border-color:#2b1310}.chips{display:flex;gap:8px;overflow-x:auto;padding:9px 2px;scrollbar-width:none}.chips button{flex:none;padding:4px 13px;min-height:40px;font-size:15px}.chips [aria-pressed=true]{background:var(--link);border-color:var(--link);color:var(--bg)}
 .list>li{border-bottom:1px solid var(--line);padding:2px 0}
 </style>
-<section id="v-rec" class="rs" hidden><input id="find" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen"><div class="chips" id="cats"></div><ul class="list" id="recs"></ul></section>
+<section id="v-rec" hidden><div class="bar"><input id="find" type="search" placeholder="Gericht oder Zutat suchen" aria-label="Rezepte durchsuchen"><div class="chips" id="cats"></div></div><ul class="list" id="recs"></ul></section>
 <style>
 .grp{padding-top:12px}.grp h3{font-size:18px;padding-bottom:2px}.buy li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .buy label{flex:1;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:46px;padding:4px 0;cursor:pointer}
@@ -247,7 +248,7 @@ const addItem=(n,q='')=>{n=n[0].toUpperCase()+n.slice(1);const k=n.toLowerCase()
 const orig=id=>Math.min(12,Math.max(1,Math.round(S.recipes[id].por)));
 const A={
  relogin:()=>location.reload(),
- view:v=>{view=v;draw();scrollTo(0,0)},week:v=>{W+=+v;draw()},cat:v=>{cat=v;draw()},close:()=>D.from?addSheet(D.from):$('#dlg').close(),add:()=>{addSheet('h');$('#prod').focus({preventScroll:true})},atab:v=>{D.tab=v;$('#prod').value='';for(const b of document.querySelectorAll('[data-a=atab]'))b.setAttribute('aria-pressed',b.dataset.v===v);fillAdd()},addp:v=>{const q=typed($('#prod').value)[1];$('#prod').value='';addItem(v,q)},
+ view:v=>{view=v;draw();scrollTo(0,0)},week:v=>{W+=+v;draw()},cat:v=>{cat=v;draw();scrollTo(0,0)},close:()=>D.from?addSheet(D.from):$('#dlg').close(),add:()=>{addSheet('h');$('#prod').focus({preventScroll:true})},atab:v=>{D.tab=v;$('#prod').value='';for(const b of document.querySelectorAll('[data-a=atab]'))b.setAttribute('aria-pressed',b.dataset.v===v);fillAdd()},addp:v=>{const q=typed($('#prod').value)[1];$('#prod').value='';addItem(v,q)},
  refine:()=>{$('#toast').hidden=true;if(S.items[fine])itemSheet(fine)},tag:v=>{const c=v[0],x=v.slice(1),k=D.nn.toLowerCase(),g=S.tags[k];if(D.edit){change([['tags',k,{...g,[c]:g[c].filter(y=>y!==x)}]])}else if(c==='q')$('#qi').value=$('#qi').value.trim()===x?'1':x;else{const l=parts($('#ni').value);$('#ni').value=(l.includes(x)?l.filter(y=>y!==x):[...l,x]).join(', ')}tagRows()},tagedit:()=>{D.edit=!D.edit;tagRows()},
  undo:()=>{if(undo){const u=undo;undo=null;$('#toast').hidden=true;change(u);if($('#dlg').open)$('#dlg').close()}},
  fill:()=>{const t=iso(day(0)),used=[],ops=[];for(const d of week()){const i=iso(d);if(i<t||main(i).length)continue;const r=lucky(used);if(!r)break;used.push(r);ops.push(['plan',uid(),{d:i,r,p:orig(r)}])}change(ops,ops.length===1?'Ein Gericht wurde vorgeschlagen.':`${ops.length} Gerichte wurden vorgeschlagen.`)},
@@ -268,11 +269,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('change',e=>{const hi=e.target.dataset?.have;if(hi){const m=S.plan[D.id],n=ings(S.recipes[m.r],m.v)[hi][0],h=(m.h||[]).filter(x=>x!==n);if(e.target.checked)h.push(n);change([['plan',D.id,{...m,h}]]);sheet();$(`[data-have="${hi}"]`)?.focus({preventScroll:true});return}
  const k=e.target.dataset?.buy;if(!k)return;const ok=e.target.checked,i=S.items[k];
  if(i)change([['items',k,{...i,ok}]],ok?`${i.n} erledigt.`:'');else{const x=needs().find(n=>n.k===k);if(x)change([['bought',k,ok?x.q:null]],ok?`${x.n} erledigt.`:'')}});
-document.addEventListener('input',e=>{if(e.target.id==='find')$('#recs').innerHTML=recList(e.target.value,cat,'recipe');if(e.target.id==='prod')fillAdd();if(e.target.id==='qi'||e.target.id==='ni')tagRows();if(e.target.id==='pfind')$('#plist').innerHTML=recList(e.target.value,'','choose')});
+document.addEventListener('input',e=>{if(e.target.id==='find'){$('#recs').innerHTML=recList(e.target.value,cat,'recipe');scrollTo(0,0)}if(e.target.id==='prod')fillAdd();if(e.target.id==='qi'||e.target.id==='ni')tagRows();if(e.target.id==='pfind')$('#plist').innerHTML=recList(e.target.value,'','choose')});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='qf')return saveItem();
  if(e.target.id==='own'){const x=$('#ownx').value.trim();if(x)put({x});return}
  const[n,q]=typed($('#prod').value);if(!n)return;$('#prod').value='';addItem(n,q)});
 /* Platz für die Tastatur, damit Meldung und Liste sichtbar bleiben. */
+new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px')).observe($('.top'));
 const vv=window.visualViewport,kb=()=>document.documentElement.style.setProperty('--kb',(vv&&vv.scale<1.05&&innerHeight-vv.height-vv.offsetTop>80?Math.round(innerHeight-vv.height-vv.offsetTop):0)+'px');vv?.addEventListener('resize',kb);vv?.addEventListener('scroll',kb);
 setInterval(()=>{if(!document.hidden)flush();wake()},5000);
 $('#dlg').addEventListener('close',()=>{mark();wake()});
