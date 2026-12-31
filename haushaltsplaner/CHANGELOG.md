@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.5.0 (31.12.2026)
+
+- Kompaktere Kopf- und Fußzeile, kleinere Zeilen: Es passt mehr auf den Bildschirm.
+- Auf dem iPad zwei Spalten im Wochenplan, bei den Rezepten und auf der Einkaufsliste.
+- Die Versionsnummer steht jetzt in der Fußzeile.
+
 ## 1.4.1 (31.12.2026)
 
 - Ein grünes Blatt kennzeichnet vegetarische Gerichte. Nur der Umriss bedeutet: geht auch vegetarisch.
